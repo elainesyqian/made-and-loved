@@ -1,0 +1,182 @@
+---
+import { getCollection } from 'astro:content';
+import CookMode from '../components/CookMode.astro';
+import Heart from '../components/Heart.astro';
+import Tile from '../components/Tile.astro';
+import Layout from '../layouts/Layout.astro';
+import { formatTime } from '../time';
+
+export async function getStaticPaths() {
+  const recipes = await getCollection('recipes');
+  return recipes.map((recipe) => ({ params: { recipe: recipe.id }, props: { recipe } }));
+}
+
+const { recipe } = Astro.props;
+const { title, colour, favourite, makes, ingredients, steps, notes } = recipe.data;
+const details = [formatTime(recipe.data), makes && `makes ${makes}`].filter(Boolean).join(' · ');
+---
+
+<Layout title={title}>
+  <CookMode slot="header" />
+
+  <article>
+    <div class="title">
+      <Tile recipe={recipe} large />
+      <div class="text">
+        <h1>{title}</h1>
+        <p class="grey">{details}</p>
+      </div>
+      {favourite && (
+        <span class="grey heart">
+          <Heart size={26} label="favourite" />
+        </span>
+      )}
+    </div>
+
+    <div class="columns">
+      <section class="ingredients">
+        <h2>ingredients</h2>
+        <ul>
+          {ingredients.map((ingredient) => (
+            <li>
+              <label>
+                <input type="checkbox" />
+                <span>{ingredient}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div class="method">
+        <section>
+          <h2>steps</h2>
+          <ol>
+            {steps.map((step, index) => (
+              <li>
+                <span class="number" style={`background: var(--${colour})`}>{index + 1}</span>
+                <p>{step}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {notes && (
+          <section class="notes">
+            <h2>notes to self</h2>
+            <p>{notes}</p>
+          </section>
+        )}
+      </div>
+    </div>
+  </article>
+</Layout>
+
+<style>
+  article {
+    font-size: 17px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin: 40px 0 32px;
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+  }
+  h1 {
+    margin-bottom: 6px;
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .heart {
+    display: flex;
+  }
+
+  .columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+  .ingredients {
+    flex: 1 1 300px;
+  }
+  .method {
+    flex: 2 1 480px;
+  }
+
+  .ingredients h2 {
+    margin-bottom: 12px;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+
+  ol {
+    display: grid;
+    gap: 20px;
+    margin-top: 20px;
+  }
+  ol li {
+    display: flex;
+    gap: 16px;
+  }
+  ol p {
+    padding-top: 5px;
+  }
+  .number {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .notes {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .notes h2 {
+    margin-bottom: 8px;
+  }
+  .notes p {
+    white-space: pre-line;
+  }
+
+  /* On phones the tile sits above the title, so long names have room at full size. */
+  @media (max-width: 640px) {
+    .title {
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .text {
+      flex-basis: calc(100% - 46px);
+    }
+    .columns > * {
+      flex-basis: 100%;
+    }
+  }
+</style>

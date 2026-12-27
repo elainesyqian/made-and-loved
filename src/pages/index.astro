@@ -1,0 +1,187 @@
+---
+import { getCollection } from 'astro:content';
+import Heart from '../components/Heart.astro';
+import Tile from '../components/Tile.astro';
+import Layout from '../layouts/Layout.astro';
+import { tags } from '../options';
+import { formatTime, isUnder30 } from '../time';
+
+const recipes = (await getCollection('recipes')).sort((a, b) =>
+  a.data.title.localeCompare(b.data.title, 'en', { sensitivity: 'base' }),
+);
+
+const filters = ['all', 'faves', ...tags, 'under 30min'];
+---
+
+<Layout>
+  <input
+    slot="header"
+    id="search"
+    type="search"
+    placeholder="search"
+    aria-label="search recipes by name or ingredient"
+    autocomplete="off"
+  />
+
+  <div class="filters" role="group" aria-label="filter recipes">
+    {
+      filters.map((filter) => (
+        <button type="button" data-filter={filter} aria-pressed={filter === 'all' ? 'true' : 'false'}>
+          {filter === 'faves' && <Heart size={16} />}
+          {filter}
+        </button>
+      ))
+    }
+  </div>
+
+  <ul class="recipes">
+    {
+      recipes.map((recipe) => {
+        const { title, ingredients, favourite, tags } = recipe.data;
+        const matches = [
+          'all',
+          favourite && 'faves',
+          ...tags,
+          isUnder30(recipe.data) && 'under 30min',
+        ].filter(Boolean);
+
+        return (
+          <li
+            data-filters={matches.join(',')}
+            data-search={[title, ...ingredients].join('\n').toLowerCase()}
+          >
+            <a href={`/${recipe.id}`}>
+              <Tile recipe={recipe} />
+              <div class="text">
+                <h2>{title}</h2>
+                <p class="time grey">{formatTime(recipe.data)}</p>
+              </div>
+              {favourite && (
+                <span class="grey heart">
+                  <Heart size={26} label="favourite" />
+                </span>
+              )}
+            </a>
+          </li>
+        );
+      })
+    }
+  </ul>
+
+  {recipes.length === 0 && <p class="grey">no recipes yet</p>}
+  <div role="status"><p id="nothing-found" class="grey" hidden>nothing found</p></div>
+</Layout>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('#search')!;
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-search]')];
+  const nothingFound = document.querySelector<HTMLElement>('#nothing-found')!;
+  let filter = 'all';
+
+  function update() {
+    const words = search.value.toLowerCase().split(/\s+/);
+    for (const row of rows) {
+      const inFilter = row.dataset.filters!.split(',').includes(filter);
+      const inSearch = words.every((word) => row.dataset.search!.includes(word));
+      row.hidden = !(inFilter && inSearch);
+    }
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    }
+    nothingFound.hidden = rows.length === 0 || rows.some((row) => !row.hidden);
+  }
+
+  search.addEventListener('input', update);
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      filter = button.dataset.filter!;
+      update();
+    });
+  }
+  // Browsers can refill the search box when you come back to the page.
+  window.addEventListener('pageshow', update);
+</script>
+
+<style>
+  #search {
+    width: 360px;
+    padding: 12px 24px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: none;
+    appearance: none;
+  }
+  #search::placeholder {
+    color: var(--grey);
+    opacity: 1;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 24px 0;
+  }
+  .filters button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--button);
+    font-weight: 500;
+  }
+  .filters [aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--page);
+  }
+
+  /*
+    Each row draws the line above itself, and clip-path cuts off the ones above
+    the first row. So the last recipe in a column never has a line under it,
+    however many columns there are and whatever is filtered out.
+    (The 8px leaves room for the keyboard focus outline.)
+  */
+  .recipes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+    gap: 20px 48px;
+    clip-path: inset(-8px);
+  }
+  li {
+    position: relative;
+    padding-bottom: 21px;
+  }
+  li::before {
+    content: '';
+    position: absolute;
+    top: -21px;
+    width: 100%;
+    height: 1px;
+    background: var(--line);
+  }
+  li a {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border-radius: 12px;
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .time {
+    text-transform: none;
+  }
+  .heart {
+    display: flex;
+  }
+
+  @media (max-width: 640px) {
+    #search {
+      width: 100%;
+    }
+  }
+</style>

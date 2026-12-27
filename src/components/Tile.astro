@@ -1,0 +1,47 @@
+---
+import { existsSync, readdirSync } from 'node:fs';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  recipe: CollectionEntry<'recipes'>;
+  large?: boolean;
+}
+const { recipe, large } = Astro.props;
+const { colour, doodle } = recipe.data;
+
+// Compare exact file names, so capital letters behave the same on a Mac and on Vercel.
+const folder = 'public/doodles';
+const found = existsSync(folder) && readdirSync(folder).includes(doodle);
+if (doodle && !found) {
+  console.warn(`${recipe.id}: no doodle called "${doodle}" in ${folder}, showing a plain tile.`);
+}
+---
+
+<div class:list={['tile', { large }]} style={`background: var(--${colour})`}>
+  {found && <img src={`/doodles/${encodeURIComponent(doodle)}`} alt="" />}
+</div>
+
+<style>
+  .tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 88px;
+    height: 88px;
+    border-radius: 12px;
+  }
+  .large {
+    width: 112px;
+    height: 112px;
+    border-radius: 16px;
+  }
+  img {
+    width: 68px;
+    height: 68px;
+    object-fit: contain;
+  }
+  .large img {
+    width: 86px;
+    height: 86px;
+  }
+</style>

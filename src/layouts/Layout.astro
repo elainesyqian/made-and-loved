@@ -1,0 +1,114 @@
+---
+import { colours } from '../options';
+import '../styles/global.css';
+
+interface Props {
+  /** Recipe name. Leave out on the homepage. */
+  title?: string;
+}
+const { title } = Astro.props;
+const SiteName = title ? 'p' : 'h1';
+
+// The day the site was last built, which on Vercel is when you last pushed.
+// Vercel's clock is on UTC, so the time zone keeps evening pushes on the right day.
+const lastUpdated = new Date().toLocaleDateString('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'America/Toronto',
+});
+
+// Turns the names in options.ts into CSS variables: --oat, --peach...
+const colourVariables = Object.entries(colours)
+  .map(([name, hex]) => `--${name}:${hex}`)
+  .join(';');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title.toLowerCase()} · made & loved` : 'made & loved'}</title>
+    <meta name="description" content="recipes elaine has made and loved" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;700;800&display=swap"
+    />
+    <style is:inline set:html={`:root{${colourVariables}}`}></style>
+  </head>
+  <body>
+    <header>
+      <div class="name">
+        <SiteName class="site-name"><a href="/">made &amp; loved</a></SiteName>
+        <span class="small">by elaine</span>
+      </div>
+      <slot name="header" />
+    </header>
+
+    <main><slot /></main>
+
+    <footer class="small">
+      {title && <a class="back" href="/">← all recipes</a>}
+      <p>last updated {lastUpdated.toLowerCase()}</p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+  }
+  .name {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .site-name {
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .small {
+    color: var(--grey);
+    font-size: 14px;
+  }
+
+  footer {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: baseline;
+    gap: 16px;
+    margin-top: auto;
+    padding-top: 48px;
+    white-space: nowrap;
+  }
+  footer p {
+    grid-column: 2;
+  }
+  .back {
+    justify-self: start;
+    padding: 12px 20px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .back:hover {
+    color: var(--grey);
+  }
+
+  @media (max-width: 640px) {
+    footer {
+      gap: 8px;
+    }
+    .back {
+      padding-inline: 0;
+    }
+  }
+</style>

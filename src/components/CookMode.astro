@@ -1,0 +1,85 @@
+<!-- Hidden until the script knows the browser can keep the screen awake. -->
+<button id="cook-mode" type="button" role="switch" aria-checked="false" hidden>
+  cook mode <span class="track"></span>
+</button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#cook-mode')!;
+  let wanted = false;
+  let lock: WakeLockSentinel | null = null;
+
+  const show = (on: boolean) => button.setAttribute('aria-checked', String(on));
+
+  function turnOff() {
+    wanted = false;
+    show(false);
+    lock?.release();
+    lock = null;
+  }
+
+  async function keepAwake() {
+    try {
+      const newLock = await navigator.wakeLock.request('screen');
+      // Switched off (or already locked) while we were waiting.
+      if (!wanted || lock) return void newLock.release();
+
+      lock = newLock;
+      show(true);
+      lock.addEventListener('release', () => {
+        if (lock !== newLock) return;
+        lock = null;
+        // Hiding the tab releases the lock, and we ask again on return.
+        // Released while visible means the device refused, e.g. low battery.
+        if (document.visibilityState === 'visible') turnOff();
+      });
+    } catch {
+      if (document.visibilityState === 'visible') turnOff();
+    }
+  }
+
+  if ('wakeLock' in navigator) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      if (wanted) return turnOff();
+      wanted = true;
+      keepAwake();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (wanted && !lock && document.visibilityState === 'visible') keepAwake();
+    });
+  }
+</script>
+
+<style>
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-left: auto; /* stays on the right when it wraps on phones */
+    padding: 0;
+    background: none;
+    font-weight: 500;
+  }
+  .track {
+    width: 44px;
+    height: 26px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--grey);
+  }
+  .track::before {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--page);
+  }
+  [aria-checked='true'] .track {
+    background: var(--ink);
+  }
+  [aria-checked='true'] .track::before {
+    margin-left: auto;
+  }
+</style>
