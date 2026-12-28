@@ -3,7 +3,7 @@ title: "matcha blondies"
 colour: matcha
 doodle: "matcha-blondie.png"           # file name in public/doodles/, e.g. "cookie.svg" (png also works)
 favourite: true
-minutes: 60
+minutes: 45
 timeLabel: ""
 makes: "16"
 tags: [sweet]
@@ -19,7 +19,7 @@ ingredients:
   - "5 ml vanilla extract (optional)"
 
 steps:
-  - "heat oven to 177°C. grease or line a 8x8 inch pan"
+  - "preheat oven to 177°C. grease or line a 8×8 inch pan"
   - "melt butter and let cool"
   - "sift matcha, then flour, mix with baking powder, salt"
   - "mix butter, brown sugar, egg, and vanilla"
